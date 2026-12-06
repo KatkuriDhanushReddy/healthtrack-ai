@@ -95,7 +95,7 @@ The percentages are the classifier's normalized scores across its six mock label
 python -m unittest discover -s tests -v
 ```
 
-The API tests cover the home page, empty and malformed input, all five documented examples, punctuation and aliases, ranked three-result output, unknown and mixed symptoms, urgent-symptom safety handling, model exceptions, missing predictions, and overlong input. Browser checks also cover result updates, stale-result clearing, download JSON contents, malformed responses, server errors, and network failures.
+The API tests cover the home page, HTTP method restrictions, empty, missing, malformed, and incorrectly typed input, all five documented examples, punctuation and aliases, ranked three-result output, unknown and mixed symptoms, urgent-symptom safety handling, model exceptions, malformed or missing predictions, and overlong input. Browser checks also cover result updates, stale-result clearing, download JSON contents, malformed responses, server errors, and network failures.
 
 ## Key decisions
 

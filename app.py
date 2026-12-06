@@ -1,4 +1,5 @@
 import re
+from math import isfinite
 
 from flask import Flask, jsonify, render_template, request
 
@@ -70,24 +71,57 @@ URGENT_SYMPTOM_RULES = (
 )
 
 
+def _is_valid_prediction(prediction):
+    if not isinstance(prediction, dict):
+        return False
+
+    condition = prediction.get("condition")
+    confidence = prediction.get("confidence")
+    return (
+        isinstance(condition, str)
+        and bool(condition.strip())
+        and isinstance(confidence, (int, float))
+        and not isinstance(confidence, bool)
+        and isfinite(confidence)
+        and 0 <= confidence <= 100
+    )
+
+
 @app.get("/")
 def home():
     return render_template("index.html")
+
+
+@app.errorhandler(405)
+def method_not_allowed(error):
+    if request.path.startswith("/api/"):
+        return jsonify(error="Method not allowed"), 405
+    return error.get_response()
 
 
 @app.post("/api/predict")
 def predict():
     payload = request.get_json(silent=True)
     if not isinstance(payload, dict):
-        return jsonify(error="Please enter at least one symptom"), 400
+        return jsonify(error="Request body must be a valid JSON object"), 400
 
     symptoms = payload.get("symptoms")
+    if symptoms is None:
+        return jsonify(error="Please enter at least one symptom"), 400
     if isinstance(symptoms, str):
         symptom_entries = symptoms.replace(";", ",").split(",")
     elif isinstance(symptoms, list):
+        if any(not isinstance(entry, str) for entry in symptoms):
+            return (
+                jsonify(error="Symptoms must be text or a list of text values"),
+                400,
+            )
         symptom_entries = symptoms
     else:
-        symptom_entries = []
+        return (
+            jsonify(error="Symptoms must be text or a list of text values"),
+            400,
+        )
 
     symptom_entries = [
         entry.strip()
@@ -114,7 +148,11 @@ def predict():
         app.logger.exception("Model prediction failed")
         return jsonify(error="Unable to predict conditions at this time"), 500
 
-    if not isinstance(predictions, list) or len(predictions) < 3:
+    if (
+        not isinstance(predictions, list)
+        or len(predictions) < 3
+        or not all(_is_valid_prediction(item) for item in predictions)
+    ):
         return jsonify(error="Unable to predict conditions at this time"), 422
 
     return jsonify(

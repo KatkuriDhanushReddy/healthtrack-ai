@@ -34,20 +34,67 @@ class SymptomCheckerApiTests(unittest.TestCase):
         self.assertEqual(response.status_code, 400)
         self.assertEqual(
             response.get_json()["error"],
+            "Request body must be a valid JSON object",
+        )
+
+    def test_missing_symptoms_field_returns_required_validation_message(self):
+        response = self.client.post("/api/predict", json={})
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(
+            response.get_json()["error"],
             "Please enter at least one symptom",
         )
+
+    def test_non_object_json_body_is_rejected(self):
+        response = self.client.post("/api/predict", json=["fever"])
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(
+            response.get_json()["error"],
+            "Request body must be a valid JSON object",
+        )
+
+    def test_invalid_symptom_types_are_rejected(self):
+        invalid_values = (123, {"name": "fever"}, ["fever", 123], ["fever", None])
+        for symptoms in invalid_values:
+            with self.subTest(symptoms=symptoms):
+                response = self.client.post(
+                    "/api/predict", json={"symptoms": symptoms}
+                )
+                self.assertEqual(response.status_code, 400)
+                self.assertEqual(
+                    response.get_json()["error"],
+                    "Symptoms must be text or a list of text values",
+                )
+
+    def test_supported_http_methods_are_enforced(self):
+        api_response = self.client.get("/api/predict")
+        self.assertEqual(api_response.status_code, 405)
+        self.assertEqual(
+            api_response.get_json(),
+            {"error": "Method not allowed"},
+        )
+        self.assertEqual(self.client.post("/").status_code, 405)
 
     def test_single_symptom_is_accepted(self):
         response = self.client.post("/api/predict", json={"symptoms": "fever"})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(len(response.get_json()["predictions"]), 3)
 
+    def test_string_list_symptom_format_is_accepted(self):
+        response = self.client.post(
+            "/api/predict", json={"symptoms": ["fever", "chills"]}
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()["symptoms"], ["fever", "chills"])
+
     def test_recognized_symptoms_return_three_ranked_conditions(self):
         response = self.client.post(
             "/api/predict", json={"symptoms": "fever, chills, body aches"}
         )
         self.assertEqual(response.status_code, 200)
-        predictions = response.get_json()["predictions"]
+        payload = response.get_json()
+        self.assertEqual(set(payload), {"symptoms", "predictions", "disclaimer"})
+        predictions = payload["predictions"]
         self.assertEqual(len(predictions), 3)
         self.assertTrue(
             all(
@@ -170,6 +217,18 @@ class SymptomCheckerApiTests(unittest.TestCase):
 
     def test_missing_model_predictions_return_generic_error(self):
         with patch.object(app_module.condition_model, "predict", return_value=[]):
+            response = self.client.post("/api/predict", json={"symptoms": "fever"})
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual(
+            response.get_json()["error"],
+            "Unable to predict conditions at this time",
+        )
+
+    def test_malformed_model_predictions_are_not_returned_as_success(self):
+        malformed = [{"condition": "Possible condition", "confidence": True}] * 3
+        with patch.object(
+            app_module.condition_model, "predict", return_value=malformed
+        ):
             response = self.client.post("/api/predict", json={"symptoms": "fever"})
         self.assertEqual(response.status_code, 422)
         self.assertEqual(

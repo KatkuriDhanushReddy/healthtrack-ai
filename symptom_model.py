@@ -94,8 +94,8 @@ class SymptomConditionModel:
             if canonical:
                 recognized.append(canonical)
 
-        if not recognized:
-            raise NoPredictionError("No recognized symptoms were provided")
+        if len(recognized) != len(symptoms):
+            raise NoPredictionError("One or more symptoms were not recognized")
 
         features = self._vectorizer.transform([" ".join(recognized)])
         probabilities = self._classifier.predict_proba(features)[0]

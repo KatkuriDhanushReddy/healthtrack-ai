@@ -48,6 +48,16 @@ class SymptomCheckerApiTests(unittest.TestCase):
             "Unable to predict conditions at this time",
         )
 
+    def test_mixed_recognized_and_unrecognized_symptoms_are_not_silently_ignored(self):
+        response = self.client.post(
+            "/api/predict", json={"symptoms": "fever, unfamiliar symptom"}
+        )
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual(
+            response.get_json()["error"],
+            "Unable to predict conditions at this time",
+        )
+
     def test_chest_pain_returns_urgent_guidance_instead_of_model_prediction(self):
         response = self.client.post("/api/predict", json={"symptoms": "chest pain"})
         self.assertEqual(response.status_code, 422)

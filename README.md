@@ -56,7 +56,7 @@ The percentages are the classifier's normalized scores across its six mock label
 
 - `symptom_model.py` contains a small, hand-written synthetic dataset: four symptom combinations for each of six broad labels. No patient records or external health data are used.
 - At application startup, the symptom combinations are converted to binary unigram features with scikit-learn's `CountVectorizer`; a `MultinomialNB` classifier is fit to those features and labels.
-- Input is normalized against a small vocabulary and alias map. If no submitted item is recognized, the model raises a prediction error and the API returns a clear message instead of presenting meaningless output.
+- Input is normalized against a small vocabulary and alias map. If any submitted item is not recognized, the model raises a prediction error rather than silently ignoring part of the user's input.
 - Chest pain, pressure, and tightness are intercepted before prediction. The synthetic classifier must not offer guesses for a potentially urgent symptom; the app instead advises seeking professional or emergency care based on severity.
 - Other high-risk symptom phrases—trouble breathing, possible stroke signs, fainting/unresponsiveness/seizure, severe allergic reactions, and severe bleeding—also bypass the classifier and display emergency-care guidance.
 - The result page shows the top three labels, ranked by `predict_proba`. The examples and model are intentionally small for demonstration—not suitable for medical use.

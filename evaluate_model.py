@@ -17,9 +17,14 @@ def main() -> None:
         CountVectorizer(binary=True),
         MultinomialNB(),
     )
-    folds = StratifiedKFold(n_splits=4, shuffle=True, random_state=42)
+    splitter = StratifiedKFold(n_splits=3, shuffle=True, random_state=42)
+    folds = list(splitter.split(documents, labels))
     scores = cross_val_score(model, documents, labels, cv=folds, scoring="accuracy")
-    print(f"4-fold mock-data accuracy: {scores.mean():.1%}")
+    fold_sizes = [len(test_indices) for _, test_indices in folds]
+    weighted_accuracy = sum(
+        score * size for score, size in zip(scores, fold_sizes)
+    ) / sum(fold_sizes)
+    print(f"3-fold mock-data accuracy (sample-weighted): {weighted_accuracy:.1%}")
     print("Fold scores: " + ", ".join(f"{score:.1%}" for score in scores))
     print("This tiny synthetic-data result is a smoke check, not clinical validation.")
 

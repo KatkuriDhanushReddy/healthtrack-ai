@@ -63,27 +63,28 @@ Example model output for `fever, chills, body aches` (scores can vary if the tra
 
 ```json
 [
-  {"condition": "Influenza-like illness", "confidence": 97.5},
-  {"condition": "Migraine", "confidence": 0.6},
+  {"condition": "Influenza-like illness", "confidence": 97.4},
+  {"condition": "Migraine", "confidence": 0.7},
   {"condition": "Gastroenteritis-like illness", "confidence": 0.5}
 ]
 ```
 
-The percentages are the classifier's normalized scores across its six mock labels. They are not calibrated probabilities that a person has a condition. Results may be misleading for real symptoms; contact a healthcare professional for advice, and seek urgent care for severe or rapidly worsening symptoms.
+These are the classifier's normalized scores across six mock labels; only the top three are shown, so the displayed values need not sum to 100%. They are not calibrated probabilities that a person has a condition. Results may be misleading for real symptoms; contact a healthcare professional for advice, and seek urgent care for severe or rapidly worsening symptoms.
 
 ## Model, training, and evaluation
 
-- `symptom_model.py` contains a small, hand-written synthetic dataset: four symptom combinations for each of six broad labels. No patient records or external health data are used.
+- `symptom_model.py` contains a small, hand-written synthetic dataset: four symptom combinations for five labels and three for migraine (23 total). No patient records or external health data are used.
 - At application startup, the symptom combinations are converted to binary unigram features with scikit-learn's `CountVectorizer`; a `MultinomialNB` classifier is fit to those features and labels.
 - Input is normalized against a small vocabulary and alias map. If any submitted item is not recognized, the model raises a prediction error rather than silently ignoring part of the user's input.
 - Chest pain, pressure, and tightness are intercepted before prediction. The synthetic classifier must not offer guesses for a potentially urgent symptom; the app instead advises seeking professional or emergency care based on severity.
 - Other high-risk symptom phrases—trouble breathing, possible stroke signs, fainting/unresponsiveness/seizure, severe allergic reactions, and severe bleeding—also bypass the classifier and display emergency-care guidance.
 - The result page shows the top three labels, ranked by `predict_proba`. The examples and model are intentionally small for demonstration—not suitable for medical use.
-- Run `python evaluate_model.py` for reproducible stratified four-fold cross-validation over the mock examples (`shuffle=True`, `random_state=42`, accuracy scoring). The dataset is tiny and deliberately synthetic, so this score only checks that the training pipeline behaves; it does not establish real-world accuracy or safety.
+- Run `python evaluate_model.py` for reproducible stratified three-fold cross-validation over the mock examples (`shuffle=True`, `random_state=42`, accuracy scoring). The script reports sample-weighted accuracy across folds because fold sizes differ. The current run reports 87.0% sample-weighted accuracy (fold scores: 87.5%, 87.5%, and 85.7%); this is only a pipeline smoke check, not real-world accuracy or safety.
 
 ## Known limitations
 
-- The training set contains only 24 synthetic combinations (four per label); cross-validation on it is not evidence of clinical accuracy.
+- The training set contains only 23 synthetic combinations. Five labels have four examples and migraine has three; cross-validation on it is not evidence of clinical accuracy.
+- Examples are hand-written and share symptom patterns. An exact duplicate was removed before evaluation; there is no independent real-world holdout set, so cross-validation accuracy may still be optimistic.
 - The model recognizes a small explicit symptom vocabulary and aliases. Unrecognized entries are rejected instead of silently omitted.
 - Urgent symptom detection uses a small set of text patterns and is not comprehensive or a substitute for emergency triage.
 - Scores are uncalibrated model outputs, and the app is an assessment demo only—not for clinical or production use.

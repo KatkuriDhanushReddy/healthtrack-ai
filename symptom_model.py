@@ -31,7 +31,6 @@ TRAINING_EXAMPLES = {
     "Migraine": [
         ["headache", "nausea", "light sensitivity"],
         ["headache", "light sensitivity", "fatigue"],
-        ["nausea", "headache", "light sensitivity"],
         ["headache", "nausea", "fatigue"],
     ],
     "Tension headache": [

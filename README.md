@@ -2,6 +2,21 @@
 
 A small educational symptom-checker web app. Enter comma-separated symptoms to see three possible condition labels and their model scores. Results are generated from a tiny, synthetic dataset and are **not medical advice, a diagnosis, or a measure of clinical likelihood**. Do not use the app for emergencies.
 
+## Features
+
+- Validate required symptom input and accept comma- or semicolon-separated symptoms.
+- Rank three mock condition labels using a trained scikit-learn classifier.
+- Display model scores with an explicit non-diagnostic disclaimer.
+- Show safety guidance for selected urgent symptom phrases rather than model guesses.
+- Download valid results as a JSON file.
+
+## Technology and architecture
+
+- **Backend:** Python 3 and Flask serve the page and the `POST /api/predict` JSON endpoint.
+- **Model:** scikit-learn `CountVectorizer` and `MultinomialNB`, trained from the synthetic examples in `symptom_model.py`.
+- **Frontend:** Jinja2 HTML template, plain JavaScript for input/API/results/download behavior, and CSS for responsive styling.
+- **Request flow:** the browser validates input and posts it to Flask; Flask validates and checks urgent terms; the model normalizes known symptoms, predicts the top three labels, and returns JSON for the page to render. Inputs are not stored.
+
 ## Run locally
 
 Requires Python 3.10 or later.
@@ -32,15 +47,19 @@ The app trains its small model from the in-code mock examples at startup; it doe
 
 1. Enter one or more comma-separated symptoms, or select an example.
 2. Select **Explore possible causes**. Empty input shows `Please enter at least one symptom`. Unrecognized symptoms show `Unable to predict conditions at this time`. Chest symptoms and other urgent warning signs (such as trouble breathing, stroke signs, seizures/unresponsiveness, severe allergic reactions, or severe bleeding) show safety guidance instead of model guesses.
-3. Review the three ranked suggestions and their model scores. **Save results** downloads a JSON copy to your device.
+3. Review the three ranked suggestions and their model scores. **Save results** downloads `healthtrack-symptom-results.json`, containing the saved timestamp, entered symptoms, predicted labels and scores, and disclaimer.
 
-Example input:
+Example inputs and top-ranked outputs:
 
-```text
-fever, chills, body aches
-```
+| Input | Example top-ranked label |
+|---|---|
+| `fever, chills, body aches` | Influenza-like illness |
+| `sneezing, itchy eyes, runny nose` | Seasonal allergies |
+| `headache, nausea, sensitivity to light` | Migraine |
+| `stomach pain, vomiting, diarrhea` | Gastroenteritis-like illness |
+| `cough, sore throat, fever` | Common cold |
 
-Example output (scores can vary if the mock training examples change):
+Example model output for `fever, chills, body aches` (scores can vary if the training data or library versions change):
 
 ```json
 [
@@ -60,7 +79,15 @@ The percentages are the classifier's normalized scores across its six mock label
 - Chest pain, pressure, and tightness are intercepted before prediction. The synthetic classifier must not offer guesses for a potentially urgent symptom; the app instead advises seeking professional or emergency care based on severity.
 - Other high-risk symptom phrases—trouble breathing, possible stroke signs, fainting/unresponsiveness/seizure, severe allergic reactions, and severe bleeding—also bypass the classifier and display emergency-care guidance.
 - The result page shows the top three labels, ranked by `predict_proba`. The examples and model are intentionally small for demonstration—not suitable for medical use.
-- Run `python evaluate_model.py` for reproducible stratified four-fold cross-validation over the mock examples. The dataset is tiny and deliberately synthetic, so this score only checks that the training pipeline behaves; it does not establish real-world accuracy or safety.
+- Run `python evaluate_model.py` for reproducible stratified four-fold cross-validation over the mock examples (`shuffle=True`, `random_state=42`, accuracy scoring). The dataset is tiny and deliberately synthetic, so this score only checks that the training pipeline behaves; it does not establish real-world accuracy or safety.
+
+## Known limitations
+
+- The training set contains only 24 synthetic combinations (four per label); cross-validation on it is not evidence of clinical accuracy.
+- The model recognizes a small explicit symptom vocabulary and aliases. Unrecognized entries are rejected instead of silently omitted.
+- Urgent symptom detection uses a small set of text patterns and is not comprehensive or a substitute for emergency triage.
+- Scores are uncalibrated model outputs, and the app is an assessment demo only—not for clinical or production use.
+- Flask's built-in server is for local development. Use a properly configured production WSGI server only for non-clinical hosting.
 
 ## Tests
 
@@ -68,7 +95,7 @@ The percentages are the classifier's normalized scores across its six mock label
 python -m unittest discover -s tests -v
 ```
 
-The API tests cover the home page, required-input validation, ranked three-result output, unsupported symptoms, urgent-symptom safety handling, and overlong input.
+The API tests cover the home page, empty and malformed input, all five documented examples, punctuation and aliases, ranked three-result output, unknown and mixed symptoms, urgent-symptom safety handling, model exceptions, missing predictions, and overlong input. Browser checks also cover result updates, stale-result clearing, download JSON contents, malformed responses, server errors, and network failures.
 
 ## Key decisions
 

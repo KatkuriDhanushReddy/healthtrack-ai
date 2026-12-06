@@ -21,6 +21,27 @@ function clearError() {
   symptomsField.removeAttribute("aria-invalid");
 }
 
+function isValidPredictionResponse(result) {
+  return (
+    result &&
+    Array.isArray(result.symptoms) &&
+    result.symptoms.length > 0 &&
+    Array.isArray(result.predictions) &&
+    result.predictions.length >= 3 &&
+    result.predictions.every(
+      (prediction) =>
+        prediction &&
+        typeof prediction.condition === "string" &&
+        prediction.condition.trim() &&
+        typeof prediction.confidence === "number" &&
+        Number.isFinite(prediction.confidence) &&
+        prediction.confidence >= 0 &&
+        prediction.confidence <= 100,
+    ) &&
+    typeof result.disclaimer === "string"
+  );
+}
+
 function renderPredictions(result) {
   predictionList.replaceChildren();
   result.predictions.forEach((prediction, index) => {
@@ -76,6 +97,8 @@ form.addEventListener("submit", async (event) => {
   event.preventDefault();
   clearError();
   resultSection.hidden = true;
+  latestResult = null;
+  predictionList.replaceChildren();
 
   const symptoms = symptomsField.value.trim();
   if (!symptoms) {
@@ -99,13 +122,22 @@ form.addEventListener("submit", async (event) => {
     });
     const data = await response.json();
     if (!response.ok) {
-      showError(data.error || "Unable to predict conditions at this time");
+      const message =
+        data && typeof data.error === "string"
+          ? data.error
+          : "Unable to predict conditions at this time";
+      showError(message);
+      return;
+    }
+    if (!isValidPredictionResponse(data)) {
+      showError("Unable to predict conditions at this time");
       return;
     }
 
     latestResult = data;
     renderPredictions(data);
-  } catch {
+  } catch (error) {
+    console.error("Prediction request failed:", error);
     showError("Unable to predict conditions at this time");
   } finally {
     submitButton.disabled = false;
@@ -127,7 +159,7 @@ document.querySelectorAll(".example-chip").forEach((button) => {
 });
 
 saveButton.addEventListener("click", () => {
-  if (!latestResult) return;
+  if (!isValidPredictionResponse(latestResult)) return;
   const saved = {
     savedAt: new Date().toISOString(),
     symptoms: latestResult.symptoms,

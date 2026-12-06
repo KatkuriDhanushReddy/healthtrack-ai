@@ -1,5 +1,7 @@
 import unittest
+from unittest.mock import patch
 
+import app as app_module
 from app import app
 
 
@@ -14,11 +16,31 @@ class SymptomCheckerApiTests(unittest.TestCase):
         self.assertIn(b"HealthTrack AI", response.data)
 
     def test_empty_symptoms_return_required_validation_message(self):
-        response = self.client.post("/api/predict", json={"symptoms": " , ; "})
+        for symptoms in ("", "   ", " , ; "):
+            with self.subTest(symptoms=repr(symptoms)):
+                response = self.client.post(
+                    "/api/predict", json={"symptoms": symptoms}
+                )
+                self.assertEqual(response.status_code, 400)
+                self.assertEqual(
+                    response.get_json()["error"],
+                    "Please enter at least one symptom",
+                )
+
+    def test_malformed_json_returns_required_validation_message(self):
+        response = self.client.post(
+            "/api/predict", data="{", content_type="application/json"
+        )
         self.assertEqual(response.status_code, 400)
         self.assertEqual(
-            response.get_json()["error"], "Please enter at least one symptom"
+            response.get_json()["error"],
+            "Please enter at least one symptom",
         )
+
+    def test_single_symptom_is_accepted(self):
+        response = self.client.post("/api/predict", json={"symptoms": "fever"})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.get_json()["predictions"]), 3)
 
     def test_recognized_symptoms_return_three_ranked_conditions(self):
         response = self.client.post(
@@ -36,6 +58,38 @@ class SymptomCheckerApiTests(unittest.TestCase):
         )
         self.assertEqual(
             predictions[0]["condition"], "Influenza-like illness"
+        )
+
+    def test_assessment_examples_return_ranked_model_predictions(self):
+        examples = (
+            ("fever, chills, body aches", "Influenza-like illness"),
+            ("sneezing, itchy eyes, runny nose", "Seasonal allergies"),
+            ("headache, nausea, sensitivity to light", "Migraine"),
+            ("stomach pain, vomiting, diarrhea", "Gastroenteritis-like illness"),
+            ("cough, sore throat, fever", "Common cold"),
+        )
+        for symptoms, expected_condition in examples:
+            with self.subTest(symptoms=symptoms):
+                response = self.client.post(
+                    "/api/predict", json={"symptoms": symptoms}
+                )
+                self.assertEqual(response.status_code, 200)
+                predictions = response.get_json()["predictions"]
+                self.assertEqual(len(predictions), 3)
+                self.assertEqual(predictions[0]["condition"], expected_condition)
+                scores = [item["confidence"] for item in predictions]
+                self.assertTrue(all(0 <= score <= 100 for score in scores))
+                self.assertEqual(scores, sorted(scores, reverse=True))
+
+    def test_punctuation_around_symptoms_is_accepted(self):
+        response = self.client.post(
+            "/api/predict",
+            json={"symptoms": "fever!, chills; body aches."},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.get_json()["predictions"][0]["condition"],
+            "Influenza-like illness",
         )
 
     def test_unrecognized_symptoms_return_prediction_error(self):
@@ -98,6 +152,29 @@ class SymptomCheckerApiTests(unittest.TestCase):
         self.assertEqual(
             response.get_json()["error"],
             "Please keep your symptoms under 500 characters.",
+        )
+
+    def test_model_exception_returns_generic_error_without_details(self):
+        with patch.object(
+            app_module.condition_model,
+            "predict",
+            side_effect=RuntimeError("internal model detail"),
+        ):
+            response = self.client.post("/api/predict", json={"symptoms": "fever"})
+        self.assertEqual(response.status_code, 500)
+        self.assertEqual(
+            response.get_json()["error"],
+            "Unable to predict conditions at this time",
+        )
+        self.assertNotIn(b"internal model detail", response.data)
+
+    def test_missing_model_predictions_return_generic_error(self):
+        with patch.object(app_module.condition_model, "predict", return_value=[]):
+            response = self.client.post("/api/predict", json={"symptoms": "fever"})
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual(
+            response.get_json()["error"],
+            "Unable to predict conditions at this time",
         )
 
 

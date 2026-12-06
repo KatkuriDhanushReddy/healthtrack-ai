@@ -55,9 +55,8 @@ SYMPTOM_ALIASES = {
     "stuffy nose": "nasal congestion",
     "blocked nose": "nasal congestion",
     "congestion": "nasal congestion",
-    "sore throat": "sore throat",
     "itchy eye": "itchy eyes",
-    "light sensitivity": "light sensitivity",
+    "sensitivity to light": "light sensitivity",
     "stomach pain": "stomach cramps",
     "stomach cramp": "stomach cramps",
 }
@@ -89,7 +88,8 @@ class SymptomConditionModel:
     def predict(self, symptoms: List[str]) -> List[Dict[str, object]]:
         recognized = []
         for entry in symptoms:
-            normalized = re.sub(r"\s+", " ", entry.strip().lower())
+            normalized = re.sub(r"[^\w\s]+", " ", entry.strip().lower())
+            normalized = re.sub(r"\s+", " ", normalized).strip()
             canonical = SYMPTOM_ALIASES.get(normalized)
             if canonical:
                 recognized.append(canonical)

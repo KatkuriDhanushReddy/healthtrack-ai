@@ -110,6 +110,12 @@ def predict():
         predictions = condition_model.predict(symptom_entries)
     except NoPredictionError:
         return jsonify(error="Unable to predict conditions at this time"), 422
+    except Exception:
+        app.logger.exception("Model prediction failed")
+        return jsonify(error="Unable to predict conditions at this time"), 500
+
+    if not isinstance(predictions, list) or len(predictions) < 3:
+        return jsonify(error="Unable to predict conditions at this time"), 422
 
     return jsonify(
         symptoms=symptom_entries,

@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f8f6">
+    <title>HealthTrack AI | Symptom guide</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="HealthTrack AI home">
+        <span class="brand-mark" aria-hidden="true">+</span>
+        <span>healthtrack<span class="brand-ai">.ai</span></span>
+      </a>
+      <span class="topbar-note"><span class="status-dot"></span> Your personal health guide</span>
+    </header>
+
+    <main>
+      <section class="intro" aria-labelledby="page-title">
+        <div class="eyebrow"><span class="eyebrow-line"></span> A clearer next step</div>
+        <h1 id="page-title">Let's make sense<br>of <span>how you're feeling.</span></h1>
+        <p class="intro-copy">Share what’s been bothering you. We’ll show a few possibilities to help you prepare for a conversation with your healthcare provider.</p>
+        <div class="trust-note"><span aria-hidden="true">✦</span> Private by design. Your symptoms stay in this session.</div>
+      </section>
+
+      <section class="workspace" aria-label="Symptom checker">
+        <div class="form-panel">
+          <div class="panel-heading">
+            <div class="step-number">01</div>
+            <div>
+              <p class="section-kicker">START WITH THE BASICS</p>
+              <h2>What symptoms are you experiencing?</h2>
+            </div>
+          </div>
+          <p class="form-description">Enter one or more symptoms, separated by commas. Include the things that feel most noticeable.</p>
+
+          <form id="symptom-form" novalidate>
+            <label for="symptoms">Your symptoms</label>
+            <textarea id="symptoms" name="symptoms" rows="4" placeholder="For example: headache, nausea, light sensitivity" aria-describedby="input-hint form-error"></textarea>
+            <div class="input-meta">
+              <span id="input-hint">Separate each symptom with a comma</span>
+              <span id="character-count">0 / 500</span>
+            </div>
+            <p id="form-error" class="form-error" role="alert" hidden></p>
+            <button id="submit-button" class="primary-button" type="submit">
+              <span>Explore possible causes</span>
+              <span class="button-arrow" aria-hidden="true">→</span>
+            </button>
+          </form>
+
+          <div class="examples">
+            <span class="examples-label">TRY AN EXAMPLE</span>
+            <button type="button" class="example-chip" data-symptoms="fever, chills, body aches">Flu-like symptoms</button>
+            <button type="button" class="example-chip" data-symptoms="sneezing, itchy eyes, runny nose">Seasonal allergies</button>
+            <button type="button" class="example-chip" data-symptoms="headache, nausea, light sensitivity">Headache</button>
+          </div>
+        </div>
+
+        <aside class="side-panel">
+          <div class="side-icon" aria-hidden="true">
+            <svg viewBox="0 0 48 48" fill="none"><path d="M24 7v34M7 24h34" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><circle cx="24" cy="24" r="20" stroke="currentColor" stroke-width="1.5" opacity=".28"/></svg>
+          </div>
+          <p class="side-label">A NOTE BEFORE WE BEGIN</p>
+          <h3>Information, not a diagnosis.</h3>
+          <p class="side-copy">Symptoms can have many causes. This tool offers general possibilities—not medical advice or a substitute for professional care.</p>
+          <div class="side-divider"></div>
+          <div class="side-footnote"><span aria-hidden="true">♡</span><span>If you’re worried or symptoms feel severe, contact a healthcare professional.</span></div>
+        </aside>
+      </section>
+
+      <section id="results" class="results-section" aria-labelledby="results-title" hidden>
+        <div class="results-heading">
+          <div>
+            <p class="section-kicker">YOUR PERSONALIZED OVERVIEW</p>
+            <h2 id="results-title">Possibilities to explore</h2>
+            <p id="results-summary" class="results-summary"></p>
+          </div>
+          <button id="save-button" class="save-button" type="button"><span aria-hidden="true">↓</span> Save results</button>
+        </div>
+        <div id="prediction-list" class="prediction-list"></div>
+        <p id="results-disclaimer" class="results-disclaimer"></p>
+      </section>
+    </main>
+
+    <footer>
+      <span>HealthTrack AI <span class="footer-separator">·</span> Built for a healthier conversation</span>
+      <span>Not for emergencies or medical diagnosis</span>
+    </footer>
+    <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+  </body>
+</html>
